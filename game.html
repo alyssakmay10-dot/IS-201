@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Sudoku Game</title>
+<link rel="stylesheet" type="text/css" href="css/mystyles.css">
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        background: #f4f4f4;
+        text-align: center;
+        padding: 20px;
+    }
+
+    #controls button {
+        margin: 5px;
+        padding: 8px 12px;
+        cursor: pointer;
+    }
+
+    #grid {
+        display: grid;
+        grid-template-columns: repeat(9, 45px);
+        grid-template-rows: repeat(9, 45px);
+        margin: auto;
+        border: 3px solid black;
+        width: fit-content;
+    }
+
+    .cell {
+        border: 1px solid #999;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+        font-family: Arial, sans-serif;
+        background: white;
+        cursor: pointer;
+    }
+
+    .cell.fixed {
+        background: #ddd;
+        font-weight: bold;
+        cursor: default;
+    }
+
+    .cell.selected { background: #cce5ff; }
+    .cell.invalid { background: #ffcccc; }
+    .cell.correct { background: #c8e6c9; }
+
+    .cell:nth-child(3n) { border-right: 2px solid black; }
+    .cell:nth-child(9n+1) { border-left: 2px solid black; }
+
+    .cell:nth-child(n+19):nth-child(-n+27),
+    .cell:nth-child(n+46):nth-child(-n+54) {
+        border-bottom: 2px solid black;
+    }
+</style>
+</head>
+<body>
+
+    <div>
+        <nav>
+        <a href="index.html">Home Page</a>
+        <a href="about.html">Resume</a>
+        <a href="fromScratch.html">Guitar!</a>
+        <a href="game.html">Game</a>
+        </nav>
+    </div>
+
+<h1>Sudoku</h1>
+
+<div id="controls">
+    <button onclick="newGame('easy')">Easy</button>
+    <button onclick="newGame('medium')">Medium</button>
+    <button onclick="newGame('hard')">Hard</button>
+    <button onclick="checkSolution()">Check</button>
+    <button onclick="resetIncorrect()">Reset Incorrect</button>
+    <button onclick="resetBoard()">Reset</button>
+    <button onclick="giveUp()">Give Up</button>
+</div>
+
+<div id="grid"></div>
+<div id="message"></div>
+
+<script>
+let solution = [];
+let puzzle = [];
+let selectedCell = null;
+let checkedOnce = false;
+
+function createEmptyGrid() {
+    return Array.from({length: 9}, () => Array(9).fill(0));
+}
+
+function generateSolution(grid = createEmptyGrid()) {
+    function isValid(r, c, num) {
+        for (let i = 0; i < 9; i++) {
+            if (grid[r][i] === num || grid[i][c] === num) return false;
+        }
+        let br = Math.floor(r/3)*3;
+        let bc = Math.floor(c/3)*3;
+        for (let i=0;i<3;i++) {
+            for (let j=0;j<3;j++) {
+                if (grid[br+i][bc+j] === num) return false;
+            }
+        }
+        return true;
+    }
+
+    function fill() {
+        for (let r=0;r<9;r++) {
+            for (let c=0;c<9;c++) {
+                if (grid[r][c] === 0) {
+                    let nums = [1,2,3,4,5,6,7,8,9].sort(() => Math.random() - 0.5);
+                    for (let n of nums) {
+                        if (isValid(r,c,n)) {
+                            grid[r][c] = n;
+                            if (fill()) return true;
+                            grid[r][c] = 0;
+                        }
+                    }
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    fill();
+    return grid;
+}
+
+function createPuzzle(full, difficulty) {
+    let removeCount = {easy: 35, medium: 45, hard: 55}[difficulty];
+    let puzzle = full.map(row => row.slice());
+
+    while (removeCount > 0) {
+        let r = Math.floor(Math.random()*9);
+        let c = Math.floor(Math.random()*9);
+        if (puzzle[r][c] !== 0) {
+            puzzle[r][c] = 0;
+            removeCount--;
+        }
+    }
+
+    return puzzle;
+}
+
+function drawGrid() {
+    const gridDiv = document.getElementById("grid");
+    gridDiv.innerHTML = "";
+
+    for (let r=0;r<9;r++) {
+        for (let c=0;c<9;c++) {
+            const cell = document.createElement("div");
+            cell.className = "cell";
+            cell.dataset.r = r;
+            cell.dataset.c = c;
+
+            if (puzzle[r][c] !== 0) {
+                cell.innerText = puzzle[r][c];
+                cell.classList.add("fixed");
+            }
+
+            cell.onclick = () => selectCell(cell);
+            gridDiv.appendChild(cell);
+        }
+    }
+}
+
+function selectCell(cell) {
+    if (cell.classList.contains("fixed")) return;
+
+    document.querySelectorAll(".cell").forEach(c => c.classList.remove("selected"));
+    cell.classList.add("selected");
+    selectedCell = cell;
+}
+
+document.addEventListener("keydown", (e) => {
+    if (!selectedCell) return;
+
+    if (e.key >= 1 && e.key <= 9) {
+        selectedCell.innerText = e.key;
+    }
+
+    if (e.key === "Backspace" || e.key === "Delete") {
+        selectedCell.innerHTML = "";
+    }
+});
+
+function checkSolution() {
+    let correct = true;
+    checkedOnce = true;
+
+    document.querySelectorAll(".cell").forEach(cell => {
+        cell.classList.remove("invalid", "correct");
+
+        let r = cell.dataset.r;
+        let c = cell.dataset.c;
+
+        if (!cell.classList.contains("fixed")) {
+            let val = cell.innerText;
+
+            if (val != solution[r][c]) {
+                correct = false;
+                if (val !== "") cell.classList.add("invalid");
+            }
+        }
+    });
+
+    if (correct) {
+        document.querySelectorAll(".cell").forEach(cell => {
+            if (!cell.classList.contains("fixed")) {
+                cell.classList.add("correct");
+            }
+        });
+        document.getElementById("message").innerText = "🎉 Correct Solution!";
+    } else {
+        document.getElementById("message").innerText = "Some cells are incorrect.";
+    }
+}
+
+function resetIncorrect() {
+    if (!checkedOnce) {
+        document.getElementById("message").innerText = "Press Check first!";
+        return;
+    }
+
+    document.querySelectorAll(".cell").forEach(cell => {
+        if (cell.classList.contains("invalid")) {
+            cell.innerHTML = "";
+            cell.classList.remove("invalid");
+        }
+    });
+
+    document.getElementById("message").innerText = "Incorrect cells cleared!";
+}
+
+function resetBoard() {
+    document.querySelectorAll(".cell").forEach(cell => {
+        if (!cell.classList.contains("fixed")) {
+            cell.innerHTML = "";
+            cell.classList.remove("invalid", "correct");
+        }
+    });
+
+    document.getElementById("message").innerText = "";
+    checkedOnce = false;
+}
+
+function giveUp() {
+    document.querySelectorAll(".cell").forEach(cell => {
+        let r = cell.dataset.r;
+        let c = cell.dataset.c;
+
+        if (!cell.classList.contains("fixed")) {
+            cell.innerText = solution[r][c];
+            cell.classList.remove("invalid");
+            cell.classList.add("correct");
+        }
+    });
+
+    document.getElementById("message").innerText = "Solution revealed!";
+}
+
+function newGame(difficulty) {
+    solution = generateSolution();
+    puzzle = createPuzzle(solution, difficulty);
+    drawGrid();
+    document.getElementById("message").innerText = "";
+    checkedOnce = false;
+}
+
+newGame("easy");
+</script>
+
+</body>
+</html>

@@ -1,0 +1,67 @@
+.text{
+    text-align:center;
+}
+.header{
+    background-color:lightsteelblue;
+    color: black;
+    font-family:'Courier New', Courier, monospace;
+    height: 100px;
+    line-height: 60px;
+    border: 5px solid black;
+}
+.mainbody{
+    display: inline-block;
+    background-color: gainsboro;
+}
+.myguitarimg{
+    display:block;
+    margin-left: auto;
+    margin-right: auto;
+    width: 25%;
+}
+.footer{
+    background-color:lightblue;
+    line-height: 25px;
+    position:relative;
+    bottom: 0px;
+    left: 0px;
+    right: 0px;
+    text-align: center;
+}
+nav{
+    background-color: aliceblue;
+    overflow: hidden;
+    padding: 10px;
+}
+nav a{
+    float: left;
+    padding: 10px;
+    color:darkblue;
+    text-decoration: none;
+}
+nav a:hover{
+    background-color:lightsteelblue;
+}
+p{
+    text-align:center;
+    max-width: 500px; 
+    margin:auto;
+}
+h2{
+    margin-left: 3%;
+}
+li{
+    font-family:'Trebuchet MS', 'Lucida Sans Unicode', 'Lucida Grande', 'Lucida Sans', Arial, sans-serif;
+    font-size:larger;
+    margin-bottom: 10px;
+    margin-left:50px;
+}
+.united {
+  display: block;
+  margin: 0 auto;
+}
+.nav{
+    text-align: center;
+    color:darkblue;
+    text-decoration: none;
+}
